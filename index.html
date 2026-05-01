@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Blockchain Voting System</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f6f8;
+    margin: 0;
+    padding: 0;
+}
+
+header {
+    background-color: #2d3e50;
+    color: white;
+    padding: 15px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+nav a {
+    color: white;
+    margin-left: 20px;
+    text-decoration: none;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.container {
+    padding: 50px;
+    text-align: center;
+}
+
+button {
+    background-color: #1abc9c;
+    border: none;
+    padding: 15px 30px;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    width: 300px;
+    margin: auto;
+    gap: 15px;
+}
+
+input {
+    padding: 10px;
+}
+
+.tab {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>Blockchain Voting</h2>
+    <nav>
+        <a onclick="showTab('home')">Home</a>
+        <a onclick="showTab('vote')">Vote</a>
+        <a onclick="showTab('results')">Results</a>
+        <a onclick="showTab('login')">Login/Register</a>
+    </nav>
+</header>
+
+<!-- HOME -->
+<div id="home" class="container tab">
+    <h1>Welcome to Blockchain Voting</h1>
+    <button onclick="showTab('register')">Get Started</button>
+</div>
+
+<!-- REGISTER -->
+<div id="register" class="container tab">
+    <h1>Register</h1>
+    <form id="registerForm">
+        <input type="text" placeholder="Name" required>
+        <input type="email" placeholder="Email" required>
+        <input type="password" placeholder="Password" required>
+        <input type="text" placeholder="ID" required>
+        <button type="submit">Register</button>
+    </form>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="container tab">
+    <h1>Login</h1>
+    <form id="loginForm">
+        <input type="email" placeholder="Email" required>
+        <input type="password" placeholder="Password" required>
+        <button type="submit">Login</button>
+    </form>
+</div>
+
+<!-- VOTE -->
+<div id="vote" class="container tab">
+    <h1>Vote</h1>
+    <form id="voteForm">
+        <label><input type="radio" name="candidate" value="A" required> A</label>
+        <label><input type="radio" name="candidate" value="B"> B</label>
+        <label><input type="radio" name="candidate" value="C"> C</label>
+        <button type="submit">Submit</button>
+    </form>
+</div>
+
+<!-- RESULTS -->
+<div id="results" class="container tab">
+    <h1>Results</h1>
+    <p id="resultA"></p>
+    <p id="resultB"></p>
+    <p id="resultC"></p>
+</div>
+
+<script>
+function showTab(id){
+    document.querySelectorAll('.tab').forEach(t => t.style.display='none');
+    document.getElementById(id).style.display='block';
+}
+showTab('home');
+
+/* =========================
+   REGISTER (FIXED - ONLY ONCE)
+========================= */
+document.getElementById('registerForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+
+    await fetch("http://localhost:3000/register", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+            name: this[0].value,
+            email: this[1].value,
+            password: this[2].value,
+            id: this[3].value
+        })
+    });
+
+    alert("Registered!");
+    showTab('login');
+});
+
+/* LOGIN */
+document.getElementById('loginForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+
+    const res = await fetch("http://localhost:3000/login", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+            email: this[0].value,
+            password: this[1].value
+        })
+    });
+
+    const data = await res.json();
+    if(data.success){
+        alert("Login success");
+        showTab('vote');
+    } else {
+        alert("Invalid");
+    }
+});
+
+/* VOTE */
+document.getElementById('voteForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+
+    let c = document.querySelector('input[name="candidate"]:checked').value;
+
+    await fetch("http://localhost:3000/vote", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({candidate:c})
+    });
+
+    alert("Vote submitted");
+    loadResults();
+    showTab('results');
+});
+
+/* RESULTS */
+async function loadResults(){
+    const res = await fetch("http://localhost:3000/results");
+    const d = await res.json();
+
+    document.getElementById('resultA').innerText = "A: " + d.A;
+    document.getElementById('resultB').innerText = "B: " + d.B;
+    document.getElementById('resultC').innerText = "C: " + d.C;
+}
+</script>
+
+</body>
+</html>
